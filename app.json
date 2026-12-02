@@ -1,14 +1,18 @@
 {
   "expo": {
-    "name": "Substack — Trabalho I",
-    "slug": "substack-app",
-    "scheme": "substack-trabalho",
+    "name": "Substack — Trabalho II",
+    "slug": "substack-app-trabalho-ii",
+    "scheme": "substack-trabalho-ii",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "experiments": {
+      "reactCompiler": true
+    },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-font"
     ]
   }
 }

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// Fiz apenas como complemento vissual, porque queria mais parecido com o aplicativo original.
+// Barra visual, sem navegação entre abas.
 export default function BottomNavigation() {
   const insets = useSafeAreaInsets();
 

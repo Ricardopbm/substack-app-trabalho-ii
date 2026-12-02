@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Keyboard, ScrollView, StyleSheet } from 'react-native';
-import FormField from '../component/FormField';
+import FormField from '@/components/FormField';
 
 export default function CreateScreen() {
   const [title, setTitle] = useState('');

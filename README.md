@@ -1,94 +1,126 @@
-# Substack — Trabalho I
+# Substack — Trabalho II
 
-Projeto acadêmico em React Native, Expo e TypeScript, inspirado no Substack.
+**Aluno:** Ricardo Paz Bicca Minuto
+**Vídeo:** [Assistir à apresentação](https://youtu.be/1rm3bm9nLyM)
 
-## Funcionalidades implementadas
+App inspirado no Substack, com autenticação, anotações e permissões. Usa React Native, Expo e TypeScript, com a base da [Aula 6](https://github.com/vfmachado/tads-apps-2026-2/tree/main/Aula06) e persistência estudada na Aula 7. A licença está em `LICENSE-Aula06`.
 
-O feed apresenta quatro notas locais em uma FlatList. O detalhe mostra a nota selecionada. O formulário tem título, conteúdo e autor com useState e confirmação de publicação simulada. O visual usa tema escuro, destaques em laranja, avatares com iniciais e uma barra inferior simbólica.
-
-## Três telas
-
-- `app/index.tsx`: lista as notas e permite abrir o detalhe e a criação.
-- `app/note.tsx`: recebe o parâmetro `id` e procura a nota correspondente.
-- `app/create.tsx`: formulário com três campos controlados e publicação simulada.
-- `app/_layout.tsx`: configura a navegação Stack e os cabeçalhos; não é uma quarta tela.
+O feed e o formulário local são demonstrativos. Curtidas e comentários usam estado local: não são salvos no servidor nem sincronizados entre telas; comentários são descartados ao sair do detalhe. As funções conectadas ao servidor ficam em **Minhas anotações**, **Perfil**, **Moderação** e **Administração**; a barra inferior é simbólica.
 
 ## Executar
 
-```sh
-npm install
+Use Node.js 24 LTS. Na pasta do projeto, abra dois terminais.
+
+Servidor:
+
+```powershell
+cd server
+npm ci
+npm start
+```
+
+App, na raiz:
+
+```powershell
+npm ci
 npx expo start
 ```
 
-Abra o projeto no Expo Go compatível com o SDK 57 ou em um emulador Android configurado.
+No celular, use Expo Go compatível com o SDK 58 e a mesma rede do computador. Se a conexão automática à API falhar, informe o endereço exibido pelo servidor:
 
-## Testes
-
-As funcionalidades foram testadas manualmente no celular, com funcionamento confirmado. O roteiro funcional inclui:
-
-1. No início, role a lista e confira as quatro notas.
-2. Toque em cada nota e confira se o autor e o conteúdo correspondem ao item selecionado.
-3. Volte pela seta do cabeçalho.
-4. Abra “Criar nota” e volte novamente.
-5. Também abra “Criar nota” a partir do detalhe e confira a volta para a nota.
-6. Digite título, conteúdo (inclusive várias linhas) e autor. Confira se o teclado permite rolar até o botão.
-7. Toque em “Publicar”: deve aparecer a confirmação e os três campos devem ficar vazios.
-8. Volte ao feed: as mesmas quatro notas permanecem, pois a publicação é simulada.
-
-Para verificar os tipos:
-
-```sh
-npm run typecheck
+```powershell
+$env:EXPO_PUBLIC_API_URL = 'http://IP_DO_COMPUTADOR:3000'
+npx expo start
 ```
 
-## Como a navegação funciona
+| Conta | E-mail | Senha |
+| --- | --- | --- |
+| Ana (usuario) | ana@ifrs.edu.br | 123456 |
+| Moderadora (moderador) | moderador@ifrs.edu.br | mod123 |
+| Administrador (admin) | admin@ifrs.edu.br | admin123 |
 
-O Expo Router transforma os arquivos de `app/` em rotas. `index.tsx` é a rota inicial, `note.tsx` corresponde a `/note` e `create.tsx` a `/create`.
+O servidor guarda dados em memória, sem banco de dados. Reiniciá-lo invalida os tokens e remove os cadastros e anotações adicionados; as contas e anotações demonstrativas são recriadas.
 
-`router.push({ pathname: '/note', params: { id: item.id } })` abre a nota e envia um identificador. `useLocalSearchParams` recebe esse identificador na tela de destino. `posts.find((item) => item.id === id)` localiza a nota no array local. Um identificador ausente ou inexistente mostra “Nota não encontrada”.
+## Requisitos implementados
 
-## Dados, tipos e componente
+### 4.1 — Sessão expirada
 
-- `type/Post.ts`: a interface Post define os campos e tipos de uma nota.
-- `data/posts.ts`: array tipado com quatro notas. As duas primeiras transcrevem os textos dos prints fornecidos (Gustavo Siqueira e João Victor); as duas últimas têm textos e autores fictícios. As atribuições dos textos dos prints foram preservadas como aparecem na referência, sem verificação de autoria das citações.
-- `component/PostCard.tsx`: recebe a nota pela prop `post` e a ação opcional `onPress`. No feed é clicável; no detalhe apenas apresenta o conteúdo. As curtidas são números estáticos.
+Em `src/contexts/auth-context.tsx`, `executarAutenticado` centraliza as chamadas autenticadas: um `ApiError` com status **401** da sessão atual chama `sair('expirada')`, limpa a sessão e apresenta o aviso no login (`src/app/(auth)/login.tsx`). O `Stack.Protected` em `src/app/_layout.tsx` reage ao estado e libera o login, sem navegação manual. **403** chega à tela como erro de permissão e não desloga. Todas as requisições passam por `src/services/api.ts`.
 
-A FlatList recebe o array em `data`, usa o id como chave em `keyExtractor` e desenha cada item com `renderItem`. Para experimentar, acrescente uma nota com id único ao array e observe o novo cartão no feed. Nenhum dado é consultado na internet.
+### 4.2 — Espera durante login e cadastro
 
-`Stack` mantém o histórico das telas abertas e fornece a ação de voltar. `StyleSheet.create` organiza os estilos.
+O contexto expõe `carregando` durante `entrar` e `cadastrar`, encerrando a espera no `finally`. O layout raiz mostra `src/components/tela-de-espera.tsx`, um modal de tela inteira. **O formulário permanece montado por baixo**, preservando campos e estado local; se a chamada falhar, o formulário registra o erro e ele aparece quando a espera termina. Login e cadastro ficam em `src/app/(auth)/`.
 
-## Screenshots do aplicativo implementado
+### 4.3 — Detalhe da anotação
 
-### Feed
+A lista `src/app/(app)/anotacoes/index.tsx` abre `[id].tsx` passando somente o ID. A tela consulta `api.buscarAnotacao` e apresenta carregamento, erro ou sucesso; `src/components/anotacao-detalhe.tsx` mostra texto e data formatada. Em `server/index.js` e `server/banco.js`, `GET /anotacoes/:id` exige token e retorna **404 tanto para ID inexistente quanto para anotação alheia**. A rota fica em **(app)** para herdar a proteção de sessão do layout raiz. Fora desse grupo, sem outro guard, a tela poderia abrir sem login; o servidor ainda recusaria a consulta.
 
-<img src="screenshots/imagem1.jpeg" alt="Feed com quatro notas e barra inferior" width="320" />
+### 4.4 — Moderador
 
-### Detalhe da nota
+A conta moderadora pode consultar todas as anotações com seus autores, assim como o admin. Ana não pode. O app protege a tela e oculta o link conforme o papel; o servidor verifica a permissão com `somentePapeis`, independentemente da interface. Administração continua exclusiva do admin. Arquivos alterados ou criados para esse requisito:
 
-<img src="screenshots/imagem2.jpeg" alt="Detalhe de uma nota selecionada" width="320" />
+| Arquivo | Alteração |
+| --- | --- |
+| `server/banco.js` | Conta moderadora e consulta de anotações com autores. |
+| `server/index.js` | Middleware reutilizável, rota de moderação e informações em `GET /`. |
+| `src/models/usuario.ts` | Papel `moderador` e tipo da anotação com autor. |
+| `src/services/api.ts` | Consulta autenticada `listarModeracao`. |
+| `src/app/(app)/_layout.tsx` | Guard de moderador/admin. |
+| `src/app/(app)/index.tsx` | Link visível para os papéis permitidos. |
+| `src/app/(auth)/login.tsx` | Atalho para a conta moderadora. |
+| `src/app/(app)/moderacao.tsx` | Lista remota com carregamento e erro. |
+| `src/components/anotacao-moderacao-item.tsx` | Cartão com autor, texto e data. |
+| `README.md` | Conta de teste, rota e explicação. |
 
-### Nova nota
+### 4.5 — Persistência da sessão
 
-<img src="screenshots/imagem3.jpeg" alt="Formulário com título, conteúdo, autor e botão Publicar" width="320" />
+`src/services/armazenamento.ts` salva o token com AsyncStorage após login/cadastro e o remove ao sair, inclusive por 401. Na abertura, o contexto lê o token e valida com `GET /auth/me`: válido restaura a sessão; ausente libera login; 401 descarta o token e mostra login com aviso. `src/app/abertura.tsx` mostra espera enquanto o layout raiz mantém os grupos de login e app indisponíveis, evitando que o login pisque. **Servidor fora do ar (status 0):** o token é preservado, as telas privadas continuam bloqueadas e aparece a opção de tentar novamente.
 
-## Barra inferior e avatares
+### 4.6 — Funções e renderizações
 
-O feed e o detalhe também usam `component/BottomNavigation.tsx`, com os cinco itens visuais da referência. A barra fica fora da lista/rolagem e respeita a área segura inferior do celular. Seus itens são Views, sem ações de toque ou rotas adicionais. Os ícones de `@expo/vector-icons` são empacotados com o aplicativo.
+Cada renderização do `AuthProvider` pode criar novas funções e um novo objeto `value`. Quando a identidade do `value` muda, os consumidores do contexto são atualizados, mesmo que o campo usado por algum deles não tenha mudado. Em uma árvore grande, isso pode causar trabalho desnecessário.
 
-O PostCard exibe um círculo com as iniciais dos dois primeiros nomes do autor (Gustavo Siqueira → GS). `trim` remove espaços das pontas, `split` separa os nomes, `slice` seleciona até dois, `map` extrai as primeiras letras e `join` junta o resultado. `toUpperCase` deixa as letras maiúsculas. Esse valor é calculado a partir de `post.author`, sem useState ou imagens externas. O mesmo cartão é usado no feed e no detalhe.
+O app é pequeno, mas seu desempenho no celular ainda não foi medido. `app.json` habilita `reactCompiler`, mas isso não garante otimização de todos os componentes. No experimento, o compilador instalado pulou o provider por uma limitação ao processar o `try/finally` sem `catch` de `autenticar`.
 
-## Como o formulário funciona
+**Evidência:** três atualizações do pai, sem mudar a sessão, causaram três renders extras no leitor do contexto, tanto com quanto sem o compilador. As referências do `value` e das funções mudaram nos dois casos. O teste usa o provider real com API e armazenamento simulados; não mede desempenho nativo. A [saída registrada](docs/evidencia-contexto.json) e o [procedimento de reprodução](docs/experimento-contexto.md) estão disponíveis como apoio.
 
-`app/create.tsx` usa três estados independentes: `title`, `content` e `author`. Cada `useState('')` começa com texto vazio e retorna o valor atual e uma função para atualizá-lo.
+Sem o Compiler, seria possível usar `useCallback` nas funções e `useMemo` no `value`, com as dependências corretas, incluindo as funções auxiliares utilizadas. Isso evita mudanças de referência desnecessárias, mas não impede atualizações legítimas quando a sessão ou o carregamento mudam. Não foi acrescentada memoização manual sem necessidade de desempenho demonstrada.
 
-`component/FormField.tsx` é reutilizado nos três campos. Suas props tipadas incluem `label`, `value`, `onChangeText`, `placeholder` e `multiline`. O componente desenha o rótulo e o TextInput; os valores pertencem à tela.
+## Rotas do servidor
 
-O caminho de uma digitação é: TextInput chama `onChangeText` → o setter atualiza o estado → React renderiza a tela novamente → `value` recebe o novo texto. O campo de conteúdo usa `multiline` para aceitar várias linhas.
+| Método | Rota | Acesso / resultado |
+| --- | --- | --- |
+| GET | `/` | Público: contas de teste e rotas. |
+| POST | `/auth/cadastro` | Público: cria usuário e sessão. |
+| POST | `/auth/login` | Público: valida credenciais e cria sessão. |
+| GET | `/auth/me` | Token válido: próprio usuário. |
+| POST | `/auth/logout` | Token válido: encerra sessão. |
+| GET | `/anotacoes` | Token válido: próprias anotações. |
+| POST | `/anotacoes` | Token válido: cria anotação. |
+| GET | `/anotacoes/:id` | Autor: detalhe; inexistente ou alheia: 404. |
+| GET | `/moderacao/anotacoes` | Moderador/admin: todas as anotações com autor. |
+| GET | `/usuarios` | Admin: usuários cadastrados. |
 
-`publishNote` fecha o teclado, mostra um Alert e limpa os três estados. Não há banco, persistência, inserção no feed nem validação de campos obrigatórios nesta etapa. ScrollView permite rolar o formulário e usa `automaticallyAdjustKeyboardInsets` para ajustar o espaço do teclado no iOS.
+Nas rotas protegidas, token ausente ou inválido resulta em **401**; sessão válida sem o papel necessário resulta em **403**.
 
-## Escopo
+## Capturas de tela
 
-Todos os dados são mockados localmente em `data/posts.ts`. Não há backend, banco de dados, autenticação ou integração com APIs. As curtidas e a barra inferior são apenas visuais; a publicação não persiste dados. Os recursos usados pela interface são locais e não dependem de downloads de imagens.
+### Tela de espera
 
-Para entregar em ZIP, inclua o código, o arquivo `package-lock.json`, este README e a pasta `screenshots`. Não inclua `node_modules`, `.expo` ou `dist`.
+<img src="screenshots/espera.jpg" alt="Tela de espera durante a verificação dos dados de login" width="300" />
+
+### Detalhe de uma anotação
+
+<img src="screenshots/detalhe-anotacao.png" alt="Detalhe da anotação com texto e data" width="300" />
+
+### Moderação
+
+<img src="screenshots/moderacao.png" alt="Moderação com anotações e seus autores" width="300" />
+
+### Sessão expirada
+
+<img src="screenshots/sessao-expirada.jpg" alt="Login com aviso de sessão expirada" width="300" />
+
+## Uso de inteligência artificial
+
+Utilizei o ChatGPT/Codex como apoio nas tarefas que solicitei ao longo do desenvolvimento, conforme minhas dúvidas, escolhas e orientações de escopo, coesão e clareza das explicações, revisão dos passo a passos acima. As propostas foram discutidas e ajustadas ao objetivo do trabalho. Esse uso não garante a ausência de erros nem substitui minha responsabilidade por compreender, revisar e explicar o trabalho entregue.

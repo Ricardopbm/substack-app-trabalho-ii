@@ -1,0 +1,32 @@
+{
+  "react": "19.2.3",
+  "compiler": "1.0.0",
+  "resultados": [
+    {
+      "compiler": false,
+      "codigoMemoizado": false,
+      "avisos": [],
+      "atualizacoesDoPai": 3,
+      "rendersExtrasDoLeitor": 3,
+      "mesmoValue": false,
+      "mesmaEntrar": false,
+      "mesmaCadastrar": false,
+      "mesmaSair": false,
+      "rendersDuranteLogin": 1
+    },
+    {
+      "compiler": true,
+      "codigoMemoizado": false,
+      "avisos": [
+        "(BuildHIR::lowerStatement) Handle TryStatement without a catch clause"
+      ],
+      "atualizacoesDoPai": 3,
+      "rendersExtrasDoLeitor": 3,
+      "mesmoValue": false,
+      "mesmaEntrar": false,
+      "mesmaCadastrar": false,
+      "mesmaSair": false,
+      "rendersDuranteLogin": 1
+    }
+  ]
+}
